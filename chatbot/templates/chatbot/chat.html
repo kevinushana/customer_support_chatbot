@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Customer Support Chatbot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { font-family: system-ui, Arial; max-width:800px; margin:2rem auto; padding:1rem; }
+    .chat { border:1px solid #ddd; padding:1rem; border-radius:8px; height:60vh; overflow:auto; display:flex; flex-direction:column; gap:0.5rem; }
+    .message { max-width:75%; padding:0.5rem 0.75rem; border-radius:8px; }
+    .user { align-self:flex-end; background:#e6f7ff; }
+    .bot { align-self:flex-start; background:#f5f5f5; }
+    .input-row { display:flex; gap:0.5rem; margin-top:1rem; }
+    input[type=text] { flex:1; padding:0.5rem; }
+    button { padding:0.5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Customer Support Chatbot</h1>
+  <div id="chat" class="chat"></div>
+
+  <div class="input-row">
+    <input id="msg" type="text" placeholder="Type your message..." autocomplete="off" />
+    <button id="send">Send</button>
+  </div>
+
+  <script>
+    async function sendMessage(text) {
+      if (!text) return;
+      addMessage('user', text);
+      document.getElementById('msg').value = '';
+      try {
+        const resp = await fetch('/api/chat/', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({message: text})
+        });
+        const data = await resp.json();
+        if (data.reply) addMessage('bot', data.reply);
+        else addMessage('bot', 'Sorry, no reply (check server).');
+      } catch (e) {
+        addMessage('bot', 'Error contacting server.');
+      }
+    }
+
+    function addMessage(who, text) {
+      const el = document.createElement('div');
+      el.className = 'message ' + (who === 'user' ? 'user' : 'bot');
+      el.textContent = text;
+      const chat = document.getElementById('chat');
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.getElementById('send').addEventListener('click', () => {
+      const v = document.getElementById('msg').value.trim();
+      sendMessage(v);
+    });
+    document.getElementById('msg').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('send').click();
+      }
+    });
+
+    // Welcome message
+    addMessage('bot', 'Hello! I am your support assistant. Ask me about orders, refunds, or type "agent" to contact a human.');
+  </script>
+</body>
+</html>
